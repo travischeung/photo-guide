@@ -1,4 +1,5 @@
 import AVFoundation
+import UIKit
 
 /// Owns the capture session. Every session call runs on one serial queue (TRD §3),
 /// which is this actor's executor.
@@ -67,7 +68,7 @@ actor CameraService {
         // Zero shutter lag is on by default when supported (iOS 17+); responsive capture builds on it.
         if photoOutput.isResponsiveCaptureSupported { photoOutput.isResponsiveCaptureEnabled = true }
         videoOutput.alwaysDiscardsLateVideoFrames = true
-        videoOutput.setSampleBufferDelegate(frameCounter, queue: DispatchQueue(label: "com.travischeung.photocoach.frames"))
+        videoOutput.setSampleBufferDelegate(frameCounter, queue: frameCounter.queue)
         // shortcut: UI is portrait-only (PRD §4), so photos are fixed to portrait; use AVCaptureDevice.RotationCoordinator if landscape is added.
         if let connection = photoOutput.connection(with: .video), connection.isVideoRotationAngleSupported(90) {
             connection.videoRotationAngle = 90
@@ -178,6 +179,8 @@ private final class PhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unc
 
 /// Counts delivered and dropped analysis frames once per second. State is touched only on the frames queue.
 private final class FrameCounter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
+    let queue = DispatchQueue(label: "com.travischeung.photocoach.frames")
+    private var warmStart = WarmStartClock()
     private let report: @Sendable (Int, Int) -> Void
     private var delivered = 0
     private var dropped = 0
@@ -186,6 +189,16 @@ private final class FrameCounter: NSObject, AVCaptureVideoDataOutputSampleBuffer
 
     init(report: @escaping @Sendable (Int, Int) -> Void) {
         self.report = report
+        super.init()
+        // Hopping to the frames queue also orders these behind any frame delivered before backgrounding.
+        let center = NotificationCenter.default
+        _ = center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: nil) { [weak self] _ in
+            self?.queue.async { [weak self] in self?.warmStart.didEnterBackground() }
+        }
+        _ = center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: nil) { [weak self] _ in
+            let now = ContinuousClock.now
+            self?.queue.async { [weak self] in self?.warmStart.willEnterForeground(at: now) }
+        }
     }
 
     func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
@@ -193,6 +206,9 @@ private final class FrameCounter: NSObject, AVCaptureVideoDataOutputSampleBuffer
             sawFirstFrame = true
             Metrics.signposter.emitEvent("FirstFrame")
             Metrics.log.notice("startup: launch → first frame \(Metrics.launch.duration(to: .now).ms) ms")
+        }
+        if let elapsed = warmStart.frameArrived(at: .now) {
+            Metrics.log.notice("startup: warm → first frame \(elapsed.ms) ms")
         }
         delivered += 1
         flushIfDue()

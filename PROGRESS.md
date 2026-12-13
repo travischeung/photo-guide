@@ -59,7 +59,7 @@ Baseline (coaching off) — fill from Xcode console, filter `metrics`. Run each 
 | Metric | iPhone model | Values (ms) | Notes |
 |---|---|---|---|
 | Cold launch → first frame | | | Force-quit before each run |
-| Warm launch → first frame | | | Background then reopen — not logged yet; see open items |
+| Warm launch → first frame | | | Background then reopen; log line `startup: warm → first frame` |
 | Tap → capture start | | | |
 | Tap → photo ready | | | |
 | Steady fps / drops | | | |
@@ -70,7 +70,7 @@ Side-by-side with Apple Camera (same phone, scene, 1×, Photo mode): shutter fee
 
 Open items / found during spike:
 - Shutter fires on touch-up (SwiftUI Button). Apple recommends capturing on touch-down for zero shutter lag; evaluate whether the difference is felt.
-- Warm-start (resume from background) timing isn't logged yet; add if the cold numbers look fine.
+- Warm-start (resume from background) timing is logged (PHO-28); the line and its values still need checking on the iPhone.
 - Photo resolution is the AVFoundation default; Apple Camera may default to 24 MP. Compare and decide.
 
 ## Log
@@ -78,3 +78,4 @@ Open items / found during spike:
 - 2026-10-12: Phase plan recorded (TRD v0.3, PRD D16). Blank app created and verified in simulator.
 - 2026-10-12: Phase 0 done (confirmed on device). Phase 1 started: camera, review/save, and instrumentation code in; on-device checks and baseline pending.
 - 2026-10-12: Phase 1 code pushed (edcccda). Added CLAUDE.md for agent onboarding and a lanes plan; lanes B and C wait on Phase 1 on-device validation.
+- 2026-12-12: PHO-28: warm-start time to first frame logged in `metrics`; simulator tests only, on-device check pending.
