@@ -37,7 +37,9 @@ iOS camera app that gives live, recipe-based text coaching to the photographer. 
 1. **Todo** — ready only when it has a goal, the files it may touch, a "done when", and whether it needs the iPhone.
 2. **In Progress** — one builder takes it.
 3. **In Review** — tests pass, the reviewer's findings are fixed or listed in the PR, PR is open.
-4. **Done** — CodeRabbit's review is clean and the user merges. Issues needing the iPhone also wait for the user's device check.
+4. **Done** — the user merges. If CodeRabbit was requested, its findings are fixed or answered first. Issues needing the iPhone also wait for the user's device check.
+
+**CodeRabbit.** Request it only for major business logic: coach rules and state machine, recipe evaluation and validation, coordinate transforms, capture and save (a photo could be lost), camera concurrency. Not for docs, docstrings, config, boilerplate or simple logic. It allows one review per hour.
 
 **Brief** (what the orchestrator gives an agent): issue ID and goal, files it may touch, done-when, PRD/TRD sections to read, needs-device flag.
 
