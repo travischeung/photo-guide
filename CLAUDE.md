@@ -30,7 +30,7 @@ iOS camera app that gives live, recipe-based text coaching to the photographer. 
 
 **Where.** Builders and reviewers run in local sessions on the Mac (iOS builds need Xcode). Cloud agents are for research and docs.
 
-**Limits.** At most 2 builders at once, never on the same files. Each stays within its lane in PROGRESS.md. A batch holds only issues that don't depend on each other.
+**Limits.** At most 2 builders at once, never on the same files. Each stays within its lane in PROGRESS.md. A batch holds only issues that don't depend on each other. `PROGRESS.md` is the one shared file: each builder adds only its own lines, and whoever merges second resolves the conflict.
 
 **The loop, per issue** (Linear status in bold):
 
