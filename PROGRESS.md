@@ -46,13 +46,7 @@ Code (`ios/PhotoCoach/`):
 - [x] Instrumentation: `metrics` log lines + Points of Interest signposts (FirstFrame, ShutterTap, WillCapture); DEBUG overlay with fps/dropped
 - [x] Builds clean (Swift 6) for device and simulator; launches in simulator (no camera there)
 
-On-device checks (iPhone, you):
-- [ ] Preview appears, upright, smooth; tap-to-focus square + focus change
-- [ ] Capture → review → Save lands in Photos (portrait orientation, check resolution in log)
-- [ ] Retake discards; deny Photos access → Settings path; airplane-mode/full-storage save failure if reproducible
-- [ ] Deny camera (Settings → Photo Coach) → explanation screen
-- [ ] Interruption: incoming call/FaceTime or Control Center, background/foreground → "Camera paused" then resumes
-- [ ] 10 minutes running: fps holds ~30, dropped stays ~0, phone not hot
+On-device checks: tracked in Linear, PHO-3 to PHO-8.
 
 Baseline (coaching off) — fill from Xcode console, filter `metrics`. Run each 5–10×:
 
@@ -78,4 +72,6 @@ Open items / found during spike:
 - 2026-10-12: Phase plan recorded (TRD v0.3, PRD D16). Blank app created and verified in simulator.
 - 2026-10-12: Phase 0 done (confirmed on device). Phase 1 started: camera, review/save, and instrumentation code in; on-device checks and baseline pending.
 - 2026-10-12: Phase 1 code pushed (edcccda). Added CLAUDE.md for agent onboarding and a lanes plan; lanes B and C wait on Phase 1 on-device validation.
+- 2026-12-12: MVP defined as "works for me" (PRD v0.4, D17). Waves and tasks set up in Linear (Partner Photo Coach, PHO-2 to PHO-26).
+- 2026-12-12: Orchestration conventions added (CLAUDE.md, `.claude/agents/`). Task status moved to Linear.
 - 2026-12-12: PHO-28: warm-start time to first frame logged in `metrics`; simulator tests only, on-device check pending.

@@ -2,16 +2,50 @@
 
 iOS camera app that gives live, recipe-based text coaching to the photographer. Read before working:
 
-- `docs/PRD.md` — product behavior and agreed decisions (D01–D16). Governs.
+- `docs/PRD.md` — product behavior and agreed decisions (D01–D17). Governs.
 - `docs/TRD.md` — implementation, performance targets, phase plan (§13).
-- `PROGRESS.md` — current phase, lanes, checklists. Source of truth for status.
+- `PROGRESS.md` — phase summary, lanes, measurements, log.
+- Linear project "Partner Photo Coach" (team `PHO`) — source of truth for task status.
 
 ## Working rules
 
 - **Discuss before implementing.** Confirm direction with the user before starting a phase, lane, or anything not already agreed. Don't start work marked "waiting" in PROGRESS.md.
-- **Update PROGRESS.md in the same change** as the work: checkboxes, status, dated log line.
+- **Update PROGRESS.md in the same change** as the work: phase status, dated log line. Task status goes in Linear.
 - **Decisions go in the docs.** A change to scope or behavior updates the PRD/TRD and its decision log. On a version bump, first copy the current file to `docs/versions/YYYY-MM-DD-<DOC>-v<old>.md`.
 - **Stay in your lane.** Parallel lanes own specific folders (see PROGRESS.md); don't edit another lane's files. Parallel lanes each work in their own git worktree.
+
+## Orchestration
+
+**Roles.** Agent definitions are in `.claude/agents/`.
+
+| Role | Does | Model |
+|---|---|---|
+| Orchestrator (the main session) | Picks issues, writes briefs, launches agents, updates Linear, reports. Writes no app code. | Opus |
+| `builder` | One issue, own worktree and branch, tests, PR | Sonnet; Opus for hard issues |
+| `reviewer` | Reads the diff against PRD, TRD and issue. Changes nothing. | Opus |
+| `researcher` | One question, written up in `docs/research/` | Sonnet |
+| User | Priorities, on-device checks, merging | |
+
+**Autonomy.** The orchestrator proposes a batch of issues and waits for the user's "go". The go covers building, committing, pushing branches and opening PRs for those issues only. It never covers merging, or the next batch.
+
+**Where.** Builders and reviewers run in local sessions on the Mac (iOS builds need Xcode). Cloud agents are for research and docs.
+
+**Limits.** At most 2 builders at once, never on the same files. Each stays within its lane in PROGRESS.md. A batch holds only issues that don't depend on each other. `PROGRESS.md` is the one shared file: each builder adds only its own lines, and whoever merges second resolves the conflict.
+
+**The loop, per issue** (Linear status in bold):
+
+1. **Todo** — ready only when it has a goal, the files it may touch, a "done when", and whether it needs the iPhone.
+2. **In Progress** — one builder takes it.
+3. **In Review** — tests pass, the reviewer's findings are fixed or listed in the PR, PR is open.
+4. **Done** — the user merges. If CodeRabbit was requested, its findings are fixed or answered first. Issues needing the iPhone also wait for the user's device check.
+
+**CodeRabbit.** Request it only for major business logic: coach rules and state machine, recipe evaluation and validation, coordinate transforms, capture and save (a photo could be lost), camera concurrency. Not for docs, docstrings, config, boilerplate or simple logic. It allows one review per hour.
+
+**Brief** (what the orchestrator gives an agent): issue ID and goal, files it may touch, done-when, PRD/TRD sections to read, needs-device flag.
+
+**Stop and ask** before changing product behavior, adding a dependency, or going beyond the issue.
+
+**Report** (how every agent ends): what changed; how it was verified; what is unverified or left undone.
 
 ## Git: every change goes through a PR
 
