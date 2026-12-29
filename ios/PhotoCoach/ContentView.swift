@@ -69,7 +69,8 @@ struct CameraView: View {
             .padding(.bottom, 24)
 
             if showIntro || !seenIntro, let recipe = model.recipe {
-                RecipeIntro(recipe: recipe) {
+                RecipeIntro(recipe: recipe, inspiration: model.inspiration,
+                            clearInspiration: { model.apply(nil) }) {
                     seenIntro = true
                     showIntro = false
                 }
@@ -84,7 +85,7 @@ struct CameraView: View {
         let ankles = o?.ankles.map { String(format: "%.2f", $0.y) }.joined(separator: " ") ?? ""
         let roll = o?.roll.map { String(format: "%.1f°", $0) } ?? "unknown"
         let lines = ["people \(boxes.count)"] + boxes + [
-            "ankle y \(ankles)", "roll \(roll)", "analysis \(o?.analysisMs ?? 0) ms",
+            "ankle y \(ankles)", "roll \(roll)", "pitch \(o?.pitch.map { String(format: "%.1f°", $0) } ?? "unknown")", "analysis \(o?.analysisMs ?? 0) ms",
             String(describing: model.coach?.display ?? .observing),
         ]
         return Text(lines.joined(separator: "\n"))

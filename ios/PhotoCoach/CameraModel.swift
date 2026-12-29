@@ -15,6 +15,9 @@ final class CameraModel {
     private(set) var coach: Coach?
     private(set) var reading: FrameReading?
     private var expiry: Task<Void, Never>?
+    private(set) var inspiration: Inspiration?
+    private(set) var inspirationFailed = false
+    private static let inspirationKey = "inspiration"
     private(set) var status: CameraService.Status?
     private(set) var frameStats = (delivered: 0, dropped: 0)
     private(set) var isCapturing = false
@@ -28,7 +31,9 @@ final class CameraModel {
         do {
             let recipe = try Recipe.bundled()
             self.recipe = recipe
-            coach = Coach(recipe: recipe)
+            inspiration = UserDefaults.standard.data(forKey: Self.inspirationKey)
+                .flatMap { try? JSONDecoder().decode(Inspiration.self, from: $0) }
+            coach = Coach(recipe: inspiration.map(recipe.matching) ?? recipe)
         } catch {
             Metrics.log.error("recipe failed to load: \(error)")
             recipe = nil
@@ -58,6 +63,25 @@ final class CameraModel {
             try? await Task.sleep(for: .seconds(1.5))
             if !Task.isCancelled { resetCoach() }
         }
+    }
+
+    func useInspiration(_ data: Data?) async {
+        inspirationFailed = false
+        guard let recipe else { return }
+        guard let data, let new = await Inspiration.read(data, thresholds: recipe.thresholds) else {
+            inspirationFailed = true
+            return
+        }
+        apply(new)
+    }
+
+    func apply(_ new: Inspiration?) {
+        guard let recipe else { return }
+        inspiration = new
+        inspirationFailed = false
+        UserDefaults.standard.set(new.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.inspirationKey)
+        coach = Coach(recipe: new.map(recipe.matching) ?? recipe)
+        resetCoach() // frames already in flight belong to the old target
     }
 
     func skipSuggestion() { updateCoach { $0.skip(now: Analyzer.now()) } }

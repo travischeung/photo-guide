@@ -76,3 +76,4 @@ Open items / found during spike:
 - 2026-12-12: Orchestration conventions added (CLAUDE.md, `.claude/agents/`). Task status moved to Linear.
 - 2026-12-12: PHO-28: warm-start time to first frame logged in `metrics`; simulator tests only, on-device check pending.
 - 2026-12-29: One-shot MVP build (docs/HANDOFF.md, lifts the phase gates for this run): full-body recipe JSON with placeholder ranges, coordinate transforms, ~5 Hz Vision analysis, evaluator + coach state machine, coaching UI, DEBUG readout. 17 simulator tests pass; release build compiles. Camera, Vision on live video, roll, haptic, VoiceOver and performance are unverified.
+- 2026-12-29: First device test: shutter hung (photo delegate was released early; fixed) and coaching was too lenient. Added phone-angle check, feet-near-bottom, stricter ranges and inspiration-photo matching (PRD v0.5, D18, D19). Unverified on device.

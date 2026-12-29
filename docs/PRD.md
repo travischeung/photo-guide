@@ -1,6 +1,6 @@
 # Product Requirements Document — Partner Photo Coach
 
-Version: 0.4 · Date: December 12, 2026 · Status: Draft for user audit
+Version: 0.5 · Date: December 29, 2026 · Status: Draft for user audit
 Prior versions: [versions/](versions/)
 
 ## 1. Document authority
@@ -34,6 +34,8 @@ Core loop: choose a shot recipe → observe the live scene → suggest one photo
 | D15 | Live coaching uses on-device Vision observations plus deterministic recipe rules. AI models are reserved for later post-capture critique. |
 | D16 | Development and test devices: iPhone 16 through iPhone 18 Pro. Live coaching does not depend on Apple Intelligence (D15). The shipped support floor is still set by benchmarking (TRD §13, Phase 6). |
 | D17 | MVP is "works for me": the user and their partner use the coach on their own iPhone (end of TRD §13 Phase 5). Performance gate, pilot, and App Store release (D08) come after the MVP. |
+| D18 | The user can pick an inspiration photo (for example, a saved Red Note image). The coach aims for its framing: subject size, horizontal position and feet position, read on-device. The photo stays on the phone and is never drawn over the viewfinder (D03). Pose, lighting, background and camera angle are not matched. This replaces the D07 deferral of arbitrary reference interpretation for framing only. |
+| D19 | The full-body recipe asks for an upright phone and feet near the bottom edge; with the phone upright, feet position is corrected by raising or lowering it. |
 
 ## 4. Initial scope — proposed defaults
 
@@ -55,6 +57,7 @@ The single recipe is a validation vehicle, not the final catalog. Camera startup
 | F08 | Signal readiness and remain quiet | “Framing looks good” means supported checks pass, not that the photo is objectively flattering. |
 | F09 | Handle uncertain observations | Suppress corrective advice when evidence is weak; explain briefly if sustained uncertainty prevents coaching. |
 | F10 | Review and save | User can review a captured photo, save to Photos, discard, or return to shooting; failed saves preserve the photo for retry. |
+| F12 | Match an inspiration photo | User picks a photo; coaching targets its framing, or says it couldn't find one person in it. The user can return to the default recipe. |
 | F11 | Handle permission/lifecycle failures | Explain denied camera access; handle interruptions and resumption without stale instructions. |
 
 ## 6. Initial coaching capabilities
@@ -67,7 +70,8 @@ Candidate checks: phone roll, subject size in frame, subject horizontal placemen
 | Confident subject bounds exceed target size | “Step back a little.” | Use only when backward movement is appropriate; no inferred exact distance. |
 | Subject too small | “Move a little closer.” | Suppress when the recipe intentionally emphasizes surroundings. |
 | Subject horizontally displaced | “Aim slightly to your left/right.” | Screen-coordinate direction must be verified; this changes framing, not viewpoint. |
-| Reliable feet near bottom edge | “Aim slightly lower to leave room below their feet.” | Missing feet alone cannot prove cropping. |
+| Feet too high or too low in frame | “Raise your phone a little.” / “Lower your phone a little.” | Assumes an upright phone, so phone angle is coached first. Missing feet alone cannot prove cropping. |
+| Phone pointed up or down | “Tilt your phone upright.” | An authored recipe choice (D19), not a universal rule. |
 
 “Raise the camera,” “lower the camera,” “move left for a better angle,” and “don’t tilt down” are desired future capabilities, not unconditional first-pass promises. Phone pitch can be measured, but the correct pitch or camera height cannot be recovered from a generic reference alone. A validated recipe may give an authored starting instruction such as camera height, without claiming it is a measured correction.
 
@@ -109,3 +113,4 @@ Provisional product gate: at least 80% of observed instructions understood witho
 | October 11, 2026 | Added D08–D14 (App Store, freemium, cloud critique later, iOS 18, haptic ready signal, review-then-save, build order); narrowed open decisions; D15 live coaching is on-device rules | v0.2 draft; v0.1 in versions/ |
 | October 12, 2026 | Added D16 (test device range iPhone 16–18 Pro; no Apple Intelligence dependency) | v0.3 draft; v0.2 in versions/ |
 | December 12, 2026 | Added D17 (MVP = personal use by the user and partner, end of Phase 5) | v0.4 draft; v0.3 in versions/ |
+| December 29, 2026 | Added D18 (inspiration photo framing match), D19 (upright phone, feet near bottom) and F12 after the first device test | v0.5 draft; v0.4 in versions/ |

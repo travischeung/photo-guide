@@ -8,6 +8,8 @@ struct FrameReading: Sendable {
     var ankles: [CGPoint] = []
     /// Degrees, positive clockwise. Nil when the phone is too flat to tell.
     var roll: Double?
+    /// Degrees; negative when the camera points down.
+    var pitch: Double?
     var analysisMs = 0
 
     /// Much smaller people are treated as background.
@@ -23,6 +25,7 @@ struct FrameReading: Sendable {
         // Lowest ankle belonging to the subject. Missing ankles are unknown, never cropping.
         case .footMargin: ankles.filter { $0.x >= subject.minX && $0.x <= subject.maxX }.map(\.y).max().map(Double.init)
         case .roll: roll
+        case .pitch: pitch
         }
     }
 }
@@ -36,6 +39,11 @@ enum Geometry {
 
     static func photoPoint(fromVision p: CGPoint) -> CGPoint {
         CGPoint(x: p.x, y: 1 - p.y)
+    }
+
+    /// Gravity's z axis points out of the screen: negative when the back camera looks down.
+    static func pitch(gravityZ z: Double) -> Double {
+        asin(max(-1, min(1, z))) * 180 / .pi
     }
 
     /// Gravity in device axes (x right, y up the screen) to roll in a portrait hold.

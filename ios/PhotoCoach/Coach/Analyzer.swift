@@ -38,32 +38,41 @@ final class Analyzer: @unchecked Sendable {
         lastStart = time
         let gravity = motion.deviceMotion?.gravity
         let roll = gravity.flatMap { Geometry.roll(gravityX: $0.x, gravityY: $0.y) }
+        let pitch = gravity.map { Geometry.pitch(gravityZ: $0.z) }
         nonisolated(unsafe) let pixels = buffer
         queue.async { [self] in
             defer { lock.withLock { $0 = false } }
             let started = ContinuousClock.now
-            let rectangles = VNDetectHumanRectanglesRequest()
-            rectangles.upperBodyOnly = false
-            let pose = VNDetectHumanBodyPoseRequest()
+            // Back camera in portrait: the sensor buffer is landscape, upright after `.right`.
+            let handler = VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .right)
+            let found: (people: [CGRect], ankles: [CGPoint])
             do {
-                // Back camera in portrait: the sensor buffer is landscape, upright after `.right`.
-                try VNImageRequestHandler(cvPixelBuffer: pixels, orientation: .right).perform([rectangles, pose])
+                found = try Self.detect(handler, thresholds: thresholds)
             } catch {
                 Metrics.log.error("analysis failed: \(error)")
                 return
             }
-            let people = (rectangles.results ?? [])
-                .filter { Double($0.confidence) >= thresholds.personConfidence }
-                .map { Geometry.photoRect(fromVision: $0.boundingBox) }
-            let ankles = (pose.results ?? []).flatMap { body in
-                [VNHumanBodyPoseObservation.JointName.leftAnkle, .rightAnkle].compactMap { joint -> CGPoint? in
-                    guard let point = try? body.recognizedPoint(joint),
-                          Double(point.confidence) >= thresholds.ankleConfidence else { return nil }
-                    return Geometry.photoPoint(fromVision: point.location)
-                }
-            }
-            report(FrameReading(time: time, people: people, ankles: ankles, roll: roll,
+            report(FrameReading(time: time, people: found.people, ankles: found.ankles, roll: roll, pitch: pitch,
                                analysisMs: started.duration(to: .now).ms))
         }
+    }
+
+    static func detect(_ handler: VNImageRequestHandler,
+                       thresholds: Recipe.Thresholds) throws -> (people: [CGRect], ankles: [CGPoint]) {
+        let rectangles = VNDetectHumanRectanglesRequest()
+        rectangles.upperBodyOnly = false
+        let pose = VNDetectHumanBodyPoseRequest()
+        try handler.perform([rectangles, pose])
+        let people = (rectangles.results ?? [])
+            .filter { Double($0.confidence) >= thresholds.personConfidence }
+            .map { Geometry.photoRect(fromVision: $0.boundingBox) }
+        let ankles = (pose.results ?? []).flatMap { body in
+            [VNHumanBodyPoseObservation.JointName.leftAnkle, .rightAnkle].compactMap { joint -> CGPoint? in
+                guard let point = try? body.recognizedPoint(joint),
+                      Double(point.confidence) >= thresholds.ankleConfidence else { return nil }
+                return Geometry.photoPoint(fromVision: point.location)
+            }
+        }
+        return (people, ankles)
     }
 }

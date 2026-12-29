@@ -15,13 +15,15 @@
     "lostGrace": 0.5, "uncertainAfter": 2.0, "maxAge": 0.5
   },
   "checks": [
-    { "id": "size", "required": true, "min": 0.6, "max": 0.85, "hysteresis": 0.03,
+    { "id": "size", "required": true, "min": 0.72, "max": 0.82, "hysteresis": 0.02, "matchTolerance": 0.05,
       "below": "Move a little closer.", "above": "Step back a little." },
-    { "id": "footMargin", "required": false, "min": 0, "max": 0.91, "hysteresis": 0.02,
-      "above": "Aim slightly lower to leave room below their feet." },
-    { "id": "horizontal", "required": true, "min": 0.38, "max": 0.62, "hysteresis": 0.03,
+    { "id": "pitch", "required": false, "min": -5, "max": 5, "hysteresis": 1.5,
+      "below": "Tilt your phone upright.", "above": "Tilt your phone upright." },
+    { "id": "footMargin", "required": false, "min": 0.89, "max": 0.94, "hysteresis": 0.01, "matchTolerance": 0.025,
+      "below": "Raise your phone a little.", "above": "Lower your phone a little." },
+    { "id": "horizontal", "required": true, "min": 0.43, "max": 0.57, "hysteresis": 0.02, "matchTolerance": 0.06,
       "below": "Aim slightly to your left.", "above": "Aim slightly to your right." },
-    { "id": "roll", "required": false, "min": -3, "max": 3, "hysteresis": 1,
+    { "id": "roll", "required": false, "min": -2.5, "max": 2.5, "hysteresis": 1,
       "below": "Straighten your phone.", "above": "Straighten your phone." }
   ]
 }
