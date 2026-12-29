@@ -162,3 +162,4 @@ These sources establish platform capabilities; project latency targets, decision
 | October 11, 2026 | Proposed native local pipeline, one recipe, bounded inference, and validation gates | v0.1 draft; audit and feasibility spike pending |
 | October 11, 2026 | iOS 18 baseline, readiness haptic, repo layout, free-account local development, future deployment and backend outline | v0.2; v0.1 in versions/ |
 | October 12, 2026 | Phase plan with timeboxed spikes; test device range iPhone 16–18 Pro; Phase 0 project created | v0.3; v0.2 in versions/ |
+| December 29, 2026 | MVP built in one pass ahead of the §13 gates: person rectangles for subject bounds and count, body pose for ankles only (foot margin); thresholds in the recipe JSON | Implemented; on-device verification pending |
