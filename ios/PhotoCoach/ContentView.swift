@@ -18,6 +18,11 @@ struct ContentView: View {
 struct CameraView: View {
     let model: CameraModel
     @Environment(\.openURL) private var openURL
+    @AppStorage("seenRecipeIntro") private var seenIntro = false
+    @State private var showIntro = false
+    #if DEBUG
+    @State private var showDebug = false
+    #endif
 
     var body: some View {
         ZStack {
@@ -36,12 +41,17 @@ struct CameraView: View {
             statusMessage
 
             VStack {
+                if model.status == .running, let coach = model.coach {
+                    CoachingBar(model: model, display: coach.display) { showIntro = true }
+                }
                 #if DEBUG
-                Text("\(model.frameStats.delivered) fps · \(model.frameStats.dropped) dropped")
+                Button("\(model.frameStats.delivered) fps · \(model.frameStats.dropped) dropped") { showDebug.toggle() }
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.white)
                     .padding(6)
                     .background(.black.opacity(0.5), in: .capsule)
+                // Text only, and never in release builds (D03).
+                if showDebug { debugText }
                 #endif
                 Spacer()
                 if model.captureFailed {
@@ -57,8 +67,35 @@ struct CameraView: View {
                 shutterButton
             }
             .padding(.bottom, 24)
+
+            if showIntro || !seenIntro, let recipe = model.recipe {
+                RecipeIntro(recipe: recipe, inspiration: model.inspiration,
+                            clearInspiration: { model.apply(nil) }) {
+                    seenIntro = true
+                    showIntro = false
+                }
+            }
         }
     }
+
+    #if DEBUG
+    private var debugText: some View {
+        let o = model.reading
+        let boxes = o?.people.map { String(format: "x %.2f h %.2f bottom %.2f", $0.midX, $0.height, $0.maxY) } ?? []
+        let ankles = o?.ankles.map { String(format: "%.2f", $0.y) }.joined(separator: " ") ?? ""
+        let roll = o?.roll.map { String(format: "%.1f°", $0) } ?? "unknown"
+        let lines = ["people \(boxes.count)"] + boxes + [
+            "ankle y \(ankles)", "roll \(roll)", "pitch \(o?.pitch.map { String(format: "%.1f°", $0) } ?? "unknown")", "analysis \(o?.analysisMs ?? 0) ms",
+            String(describing: model.coach?.display ?? .observing),
+        ]
+        return Text(lines.joined(separator: "\n"))
+            .font(.caption2.monospaced())
+            .foregroundStyle(.white)
+            .padding(6)
+            .background(.black.opacity(0.6), in: .rect(cornerRadius: 8))
+            .allowsHitTesting(false)
+    }
+    #endif
 
     private var shutterButton: some View {
         Button {

@@ -8,6 +8,7 @@ actor CameraService {
     enum Event: Sendable {
         case status(Status)
         case frameStats(delivered: Int, dropped: Int)
+        case observation(FrameReading)
     }
     enum CameraError: Error { case noCamera, unsupportedConfiguration, noPhotoData }
 
@@ -28,7 +29,8 @@ actor CameraService {
         let (stream, continuation) = AsyncStream.makeStream(of: Event.self)
         events = stream
         emit = continuation
-        frameCounter = FrameCounter { continuation.yield(.frameStats(delivered: $0, dropped: $1)) }
+        let analyzer = Analyzer(thresholds: try? Recipe.bundled().thresholds) { continuation.yield(.observation($0)) }
+        frameCounter = FrameCounter(analyzer: analyzer) { continuation.yield(.frameStats(delivered: $0, dropped: $1)) }
     }
 
     func start() async {
@@ -61,7 +63,7 @@ actor CameraService {
         session.addInput(input)
         guard session.canAddOutput(photoOutput) else { throw CameraError.unsupportedConfiguration }
         session.addOutput(photoOutput)
-        // Coaching-off baseline keeps the analysis output attached so Phase 2 compares like for like (TRD §9).
+        // Analysis frames for coaching (TRD §5).
         guard session.canAddOutput(videoOutput) else { throw CameraError.unsupportedConfiguration }
         session.addOutput(videoOutput)
 
@@ -146,7 +148,6 @@ actor CameraService {
             ? AVCapturePhotoSettings(format: [AVVideoCodecKey: AVVideoCodecType.hevc])
             : AVCapturePhotoSettings()
         return try await withCheckedThrowingContinuation { continuation in
-            // The photo output keeps the delegate alive until the capture finishes.
             photoOutput.capturePhoto(with: settings, delegate: PhotoDelegate(tap: tap, continuation: continuation))
         }
     }
@@ -154,11 +155,15 @@ actor CameraService {
 
 private final class PhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unchecked Sendable {
     private let tap: ContinuousClock.Instant
-    private let continuation: CheckedContinuation<Data, Error>
+    private var continuation: CheckedContinuation<Data, Error>?
+    /// AVCapturePhotoOutput doesn't keep its delegate alive, so it holds itself until the capture ends.
+    private var retained: PhotoDelegate?
 
     init(tap: ContinuousClock.Instant, continuation: CheckedContinuation<Data, Error>) {
         self.tap = tap
         self.continuation = continuation
+        super.init()
+        retained = self
     }
 
     func photoOutput(_ output: AVCapturePhotoOutput, willCapturePhotoFor resolvedSettings: AVCaptureResolvedPhotoSettings) {
@@ -170,10 +175,18 @@ private final class PhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unc
         let dimensions = photo.resolvedSettings.photoDimensions
         Metrics.log.notice("shutter: tap → photo ready \(self.tap.duration(to: .now).ms) ms (\(dimensions.width)x\(dimensions.height))")
         if let data = photo.fileDataRepresentation() {
-            continuation.resume(returning: data)
+            continuation?.resume(returning: data)
         } else {
-            continuation.resume(throwing: error ?? CameraService.CameraError.noPhotoData)
+            continuation?.resume(throwing: error ?? CameraService.CameraError.noPhotoData)
         }
+        continuation = nil
+    }
+
+    /// Always the last callback. A capture that failed before producing a photo ends here.
+    func photoOutput(_ output: AVCapturePhotoOutput, didFinishCaptureFor resolvedSettings: AVCaptureResolvedPhotoSettings, error: Error?) {
+        continuation?.resume(throwing: error ?? CameraService.CameraError.noPhotoData)
+        continuation = nil
+        retained = nil
     }
 }
 
@@ -181,13 +194,15 @@ private final class PhotoDelegate: NSObject, AVCapturePhotoCaptureDelegate, @unc
 private final class FrameCounter: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
     let queue = DispatchQueue(label: "com.travischeung.photocoach.frames")
     private var warmStart = WarmStartClock()
+    private let analyzer: Analyzer
     private let report: @Sendable (Int, Int) -> Void
     private var delivered = 0
     private var dropped = 0
     private var windowStart = ContinuousClock.now
     private var sawFirstFrame = false
 
-    init(report: @escaping @Sendable (Int, Int) -> Void) {
+    init(analyzer: Analyzer, report: @escaping @Sendable (Int, Int) -> Void) {
+        self.analyzer = analyzer
         self.report = report
         super.init()
         // Hopping to the frames queue also orders these behind any frame delivered before backgrounding.
@@ -211,6 +226,7 @@ private final class FrameCounter: NSObject, AVCaptureVideoDataOutputSampleBuffer
             Metrics.log.notice("startup: warm → first frame \(elapsed.ms) ms")
         }
         delivered += 1
+        analyzer.consider(sampleBuffer)
         flushIfDue()
     }
 

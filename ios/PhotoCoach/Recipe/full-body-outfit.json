@@ -1,0 +1,29 @@
+{
+  "id": "full-body-outfit",
+  "version": 1,
+  "title": "Full-body outfit",
+  "goal": "Show the whole outfit, head to shoes, with a little room around them.",
+  "applicability": "Portrait, rear 1x, one standing person",
+  "provenance": "placeholder",
+  "startingInstructions": [
+    "Ask your partner to stand, with their whole body in view.",
+    "Hold your phone upright, about level with their waist."
+  ],
+  "thresholds": { "personConfidence": 0.5, "ankleConfidence": 0.3, "backgroundHeightRatio": 0.5, "subjectJump": 0.25 },
+  "temporal": {
+    "evidenceDwell": 0.4, "minInstruction": 1.5, "readyDwell": 1.0, "skipCooldown": 10,
+    "lostGrace": 0.5, "uncertainAfter": 2.0, "maxAge": 0.5
+  },
+  "checks": [
+    { "id": "size", "required": true, "min": 0.72, "max": 0.82, "hysteresis": 0.02, "matchTolerance": 0.05,
+      "below": "Move a little closer.", "above": "Step back a little." },
+    { "id": "pitch", "required": false, "min": -5, "max": 5, "hysteresis": 1.5,
+      "below": "Tilt your phone upright.", "above": "Tilt your phone upright." },
+    { "id": "footMargin", "required": false, "min": 0.89, "max": 0.94, "hysteresis": 0.01, "matchTolerance": 0.025,
+      "below": "Raise your phone a little.", "above": "Lower your phone a little." },
+    { "id": "horizontal", "required": true, "min": 0.43, "max": 0.57, "hysteresis": 0.02, "matchTolerance": 0.06,
+      "below": "Aim slightly to your left.", "above": "Aim slightly to your right." },
+    { "id": "roll", "required": false, "min": -2.5, "max": 2.5, "hysteresis": 1,
+      "below": "Straighten your phone.", "above": "Straighten your phone." }
+  ]
+}

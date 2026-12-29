@@ -6,9 +6,9 @@ Phase plan and exit criteria: [TRD §13](docs/TRD.md#13-delivery-sequence). Time
 |---|---|---|---|---|
 | 0 | Setup | Done | 2026-10-12 | 2026-10-12 |
 | 1 | Camera spike | In progress | 2026-10-12 | |
-| 2 | Capability spike | Not started | | |
+| 2 | Capability spike | Code in, unverified on device | 2026-12-29 | |
 | 3 | Recipe content spike (user-led) | Not started | | |
-| 4 | Coach loop | Not started | | |
+| 4 | Coach loop | Code in, unverified on device | 2026-12-29 | |
 | 5 | Expand and self-test | Not started | | |
 | 6 | Performance gate | Not started | | |
 | 7 | Pilot | Not started | | |
@@ -75,3 +75,5 @@ Open items / found during spike:
 - 2026-12-12: MVP defined as "works for me" (PRD v0.4, D17). Waves and tasks set up in Linear (Partner Photo Coach, PHO-2 to PHO-26).
 - 2026-12-12: Orchestration conventions added (CLAUDE.md, `.claude/agents/`). Task status moved to Linear.
 - 2026-12-12: PHO-28: warm-start time to first frame logged in `metrics`; simulator tests only, on-device check pending.
+- 2026-12-29: One-shot MVP build (docs/HANDOFF.md, lifts the phase gates for this run): full-body recipe JSON with placeholder ranges, coordinate transforms, ~5 Hz Vision analysis, evaluator + coach state machine, coaching UI, DEBUG readout. 17 simulator tests pass; release build compiles. Camera, Vision on live video, roll, haptic, VoiceOver and performance are unverified.
+- 2026-12-29: First device test: shutter hung (photo delegate was released early; fixed) and coaching was too lenient. Added phone-angle check, feet-near-bottom, stricter ranges and inspiration-photo matching (PRD v0.5, D18, D19). Unverified on device.
